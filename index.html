@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧手勢拍照與多功能濾鏡相機</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Link CSS -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- MediaPipe CDN Dependencies -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <span class="pulse-dot"></span>
+                <h1>Smart Gesture Cam</h1>
+            </div>
+            <div class="header-meta">
+                <span class="status-badge connected" id="system-status">系統準備就緒</span>
+            </div>
+        </header>
+
+        <!-- Main Layout -->
+        <main class="app-main">
+            <!-- Left Panel: Gesture Guide -->
+            <aside class="sidebar gesture-sidebar">
+                <div class="panel-header">
+                    <h2>👋 手勢對照指南</h2>
+                    <p>在鏡頭前定格手勢 0.3 秒以觸發功能</p>
+                </div>
+                <div class="gesture-grid">
+                    <div class="gesture-card" data-gesture="normal">
+                        <span class="gesture-emoji">☝️</span>
+                        <div class="gesture-info">
+                            <h3>1 根手指</h3>
+                            <p>正常模式</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card" data-gesture="vintage">
+                        <span class="gesture-emoji">🤟</span>
+                        <div class="gesture-info">
+                            <h3>3 根手指</h3>
+                            <p>復古濾鏡</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card" data-gesture="whitening">
+                        <span class="gesture-emoji">🔺</span>
+                        <div class="gesture-info">
+                            <h3>雙手三角形</h3>
+                            <p>美白濾鏡</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card" data-gesture="eerie">
+                        <span class="gesture-emoji">🫵</span>
+                        <div class="gesture-info">
+                            <h3>大拇指+食指 (七)</h3>
+                            <p>詭異濾鏡</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card" data-gesture="morandi">
+                        <span class="gesture-emoji">🤟</span>
+                        <div class="gesture-info">
+                            <h3>Rock & Roll 手勢</h3>
+                            <p>閃爍濾鏡</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card" data-gesture="cpm35">
+                        <span class="gesture-emoji">👌</span>
+                        <div class="gesture-info">
+                            <h3>OK 手勢</h3>
+                            <p>CPM35濾鏡</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card" data-gesture="instc">
+                        <span class="gesture-emoji">👍</span>
+                        <div class="gesture-info">
+                            <h3>大拇指朝上</h3>
+                            <p>拍立得濾鏡</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card" data-gesture="rain">
+                        <span class="gesture-emoji">🤙</span>
+                        <div class="gesture-info">
+                            <h3>Shaka 搖手 (六)</h3>
+                            <p>雨天濾鏡</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card" data-gesture="135ne">
+                        <span class="gesture-emoji">👈</span>
+                        <div class="gesture-info">
+                            <h3>V手勢旋轉90度</h3>
+                            <p>135NE濾鏡</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card highlight-capture" data-gesture="ya">
+                        <span class="gesture-emoji">✌️</span>
+                        <div class="gesture-info">
+                            <h3>剪刀手勢 (✌️)</h3>
+                            <p>即時拍照</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card highlight-capture" data-gesture="five">
+                        <span class="gesture-emoji">🖐</span>
+                        <div class="gesture-info">
+                            <h3>5 根手指</h3>
+                            <p>5秒倒數拍照</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card highlight-setting" data-gesture="grid">
+                        <span class="gesture-emoji">👎</span>
+                        <div class="gesture-info">
+                            <h3>大拇指朝下</h3>
+                            <p>九宮格輔助線</p>
+                        </div>
+                    </div>
+                    <div class="gesture-card highlight-setting" data-gesture="golden">
+                        <span class="gesture-emoji">❌</span>
+                        <div class="gesture-info">
+                            <h3>雙手食指交叉</h3>
+                            <p>黃金比例輔助線</p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Center Viewport Area -->
+            <section class="viewport-section">
+                <div class="camera-container">
+                    <!-- Hidden raw video element -->
+                    <video id="webcam" autoplay playsinline muted style="display: none;"></video>
+                    
+                    <!-- Main canvas drawing final output (filters + skeleton + lines + texts) -->
+                    <canvas id="output-canvas" width="640" height="480"></canvas>
+                    
+                    
+                    <!-- Loading Spinner Overlay -->
+                    <div class="spinner-overlay" id="loading-overlay">
+                        <div class="spinner"></div>
+                        <p>載入鏡頭與 MediaPipe 模型中...</p>
+                    </div>
+
+                    <!-- Countdown Text Overlay -->
+                    <div class="countdown-overlay" id="countdown-overlay" style="display: none;">5</div>
+
+                    <!-- Photo Flash Overlay -->
+                    <div class="flash-overlay" id="flash-overlay"></div>
+
+                    <!-- Toast Saved Overlay -->
+                    <div class="toast-saved" id="toast-saved">PHOTO SAVED!</div>
+                </div>
+
+                <!-- Manual Web Control Panel -->
+                <div class="controls-panel">
+                    <div class="control-group">
+                        <span class="group-label">相機控制</span>
+                        <div class="btn-row">
+                            <button id="btn-camera-toggle" class="btn primary">啟動鏡頭</button>
+                            <button id="btn-capture" class="btn success" disabled>即時拍照 (✌️)</button>
+                            <button id="btn-countdown" class="btn warning" disabled>5s 倒數 (🖐)</button>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <span class="group-label">構圖輔助</span>
+                        <div class="btn-row">
+                            <button id="btn-toggle-grid" class="btn outline" disabled>九宮格線 (G)</button>
+                            <button id="btn-toggle-golden" class="btn outline" disabled>黃金比例線 (E)</button>
+                        </div>
+                    </div>
+
+                    <div class="control-group scrollable-group">
+                        <span class="group-label">風格濾鏡</span>
+                        <div class="btn-row filter-row">
+                            <button class="btn filter-btn active" data-filter="normal">正常</button>
+                            <button class="btn filter-btn" data-filter="vintage">復古</button>
+                            <button class="btn filter-btn" data-filter="whitening">美白</button>
+                            <button class="btn filter-btn" data-filter="eerie">詭異</button>
+                            <button class="btn filter-btn" data-filter="morandi">閃爍</button>
+                            <button class="btn filter-btn" data-filter="cpm35">CPM35</button>
+                            <button class="btn filter-btn" data-filter="instc">拍立得</button>
+                            <button class="btn filter-btn" data-filter="rain">雨天</button>
+                            <button class="btn filter-btn" data-filter="135ne">135NE</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Product Features Section -->
+        <section class="features-section">
+            <h2 class="section-title">智慧鏡頭核心功能與特點</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <h3>操作穩定性佳</h3>
+                    <p>導入 10 幀手勢連續確認機制，有效防誤觸，解決手勢偵測靈敏度過高問題。</p>
+                </div>
+                <div class="feature-card">
+                    <h3>全手勢變換</h3>
+                    <p>全手勢直覺變換！完全不需滑鼠與鍵盤，即可完成拍照與所有濾鏡切換。</p>
+                </div>
+                <div class="feature-card">
+                    <h3>多種特色濾鏡</h3>
+                    <p>內建復古、CPM35、美白、雨天等多種豐富色調與質感風格，一比即可套用。</p>
+                </div>
+                <div class="feature-card">
+                    <h3>攝影教學功能</h3>
+                    <p>結合九宮格（三分法則）與黃金比例螺旋構圖輔助線教學，拍照技術瞬間躍升。</p>
+                </div>
+                <div class="feature-card">
+                    <h3>即時智慧拍照</h3>
+                    <p>藉由 YA 手勢觸發即時拍照，或比出五指手勢啟動 5 秒自拍倒數，擺擺手勢更從容。</p>
+                </div>
+                <div class="feature-card">
+                    <h3>結合 AI 技術</h3>
+                    <p>利用 MediaPipe 手部辨識技術進行智慧互動控制，省去點選鍵盤與滑鼠，提高使用便利性。</p>
+                </div>
+                <div class="feature-card">
+                    <h3>動態雨滴動畫</h3>
+                    <p>物理模擬的雨滴下墜效果，每影格動態物理更新，視覺效果流暢自然。</p>
+                </div>
+                <div class="feature-card">
+                    <h3>復刻底片相機質感</h3>
+                    <p>專屬調校的 CPM35 與 Inst C 底片與即時相機質感濾鏡，完美復刻膠片美學。</p>
+                </div>
+            </div>
+        </section>
+
+        <footer class="app-footer">
+            <p>基於 MediaPipe Hands & HTML5 Canvas 開發 ── 鍵盤快捷鍵：G 鍵 (九宮格) | E 鍵 (黃金比例) | ESC 鍵 (重置)</p>
+        </footer>
+    </div>
+
+    <!-- Main Logic JS -->
+    <script src="script.js"></script>
+</body>
+</html>
